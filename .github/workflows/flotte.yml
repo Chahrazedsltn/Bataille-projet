@@ -76,9 +76,10 @@ jobs:
           ssh -p ${{ secrets.DEPLOY_PORT }} -o StrictHostKeyChecking=no \
             ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} "
             cd /srv/flotte &&
-            printf 'REGISTRY=%s\nGROUPE=%s\nCOULEUR=%s\nTAG=%s\nTABLEAU_URL=%s\nDB_PASSWORD=%s\n' \
+            printf 'REGISTRY=%s\nGROUPE=%s\nGROUPE_DISPLAY=%s\nCOULEUR=%s\nTAG=%s\nTABLEAU_URL=%s\nDB_PASSWORD=%s\n' \
               '${{ secrets.DOCKERHUB_USERNAME }}' \
               '${{ vars.GROUPE }}' \
+              '${{ vars.GROUPE_DISPLAY }}' \
               '${{ vars.COULEUR }}' \
               '${{ github.sha }}' \
               '${{ vars.TABLEAU_URL }}' \

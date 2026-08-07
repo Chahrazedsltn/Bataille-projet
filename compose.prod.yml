@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       TABLEAU_URL: ${TABLEAU_URL}
-      GROUPE: ${GROUPE}
+      GROUPE: ${GROUPE_DISPLAY:-${GROUPE}}
       COULEUR: ${COULEUR}
       SERVICE: front
       VERSION: ${TAG}
@@ -28,7 +28,7 @@ services:
     restart: unless-stopped
     environment:
       TABLEAU_URL: ${TABLEAU_URL}
-      GROUPE: ${GROUPE}
+      GROUPE: ${GROUPE_DISPLAY:-${GROUPE}}
       COULEUR: ${COULEUR}
       SERVICE: api
       VERSION: ${TAG}
@@ -55,7 +55,7 @@ services:
     restart: unless-stopped
     environment:
       TABLEAU_URL: ${TABLEAU_URL}
-      GROUPE: ${GROUPE}
+      GROUPE: ${GROUPE_DISPLAY:-${GROUPE}}
       COULEUR: ${COULEUR}
       SERVICE: annexe
       VERSION: ${TAG}

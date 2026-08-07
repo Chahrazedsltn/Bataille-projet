@@ -3,7 +3,7 @@ import os from "node:os";
 import fs from "node:fs";
 
 const TABLEAU = process.env.TABLEAU_URL;
-const GROUPE = process.env.GROUPE;
+const GROUPE = process.env.GROUPE_DISPLAY || process.env.GROUPE;
 const COULEUR = process.env.COULEUR || "#888888";
 const SERVICE = process.env.SERVICE;
 const VERSION = process.env.VERSION || "dev";
