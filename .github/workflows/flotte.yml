@@ -1,0 +1,104 @@
+name: flotte
+
+# La pipeline de la flotte (territoire : livraison — une seule personne dans ce fichier).
+#
+# Secrets à créer sur CE repo (Settings → Secrets and variables → Actions) :
+#   DOCKERHUB_USERNAME, DOCKERHUB_TOKEN    → publier les images
+#   DEPLOY_SSH_KEY, DEPLOY_HOST, DEPLOY_PORT, DEPLOY_USER → joindre la machine cible
+#   DB_PASSWORD                            → le mot de passe de la base, jamais dans le repo
+# Variables (Settings → Variables) :
+#   GROUPE, COULEUR                        → l'identité de l'équipage
+#   TABLEAU_URL                            → donnée par le prof LE JOUR J
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+env:
+  REGISTRY: ${{ secrets.DOCKERHUB_USERNAME }}
+
+jobs:
+  # Une image par service, construites en parallèle, taguées au sha du commit.
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [front, api, annexe]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier la syntaxe du service
+        run: |
+          for f in ${{ matrix.service }}/*.js shared/*.js; do
+            node --check "$f"
+          done
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.service }}/Dockerfile
+          # multi-arch : la machine cible (vm-prod) est arm64, les runners amd64
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.ref == 'refs/heads/main' }}
+          tags: ${{ env.REGISTRY }}/${{ vars.GROUPE }}-${{ matrix.service }}:${{ github.sha }}
+
+  # Remplace la flotte entière sur la machine cible, d'un seul push, sans terminal.
+  deploy:
+    needs: [build]
+    runs-on: self-hosted   # le runner de J3, celui qui atteint la machine cible
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
+
+      - name: Envoyer la description de la flotte
+        run: |
+          ssh -p ${{ secrets.DEPLOY_PORT }} -o StrictHostKeyChecking=no \
+            ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} "mkdir -p /srv/flotte"
+          scp -P ${{ secrets.DEPLOY_PORT }} -o StrictHostKeyChecking=no \
+            compose.prod.yml ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/srv/flotte/compose.yml
+          scp -P ${{ secrets.DEPLOY_PORT }} -o StrictHostKeyChecking=no -r \
+            monitoring ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/srv/flotte/
+
+      - name: Remplacer la flotte
+        # Écrit le .env (tag = sha) puis pull + up. Rejouable deux fois de suite
+        # sans rien casser : l'idempotence du J3, appliquée à une flotte entière.
+        run: |
+          ssh -p ${{ secrets.DEPLOY_PORT }} -o StrictHostKeyChecking=no \
+            ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} "
+            cd /srv/flotte &&
+            printf 'REGISTRY=%s\nGROUPE=%s\nCOULEUR=%s\nTAG=%s\nTABLEAU_URL=%s\nDB_PASSWORD=%s\n' \
+              '${{ secrets.DOCKERHUB_USERNAME }}' \
+              '${{ vars.GROUPE }}' \
+              '${{ vars.COULEUR }}' \
+              '${{ github.sha }}' \
+              '${{ vars.TABLEAU_URL }}' \
+              '${{ secrets.DB_PASSWORD }}' > .env &&
+            docker compose -f compose.yml pull &&
+            docker compose -f compose.yml up -d"
+
+      - name: Vérifier que la flotte est debout
+        # Une pipeline verte qui a livré une flotte morte est pire qu'une rouge :
+        # on interroge la santé réelle, échec au bout de 30 secondes.
+        run: |
+          ssh -p ${{ secrets.DEPLOY_PORT }} -o StrictHostKeyChecking=no \
+            ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} "
+            for i in \$(seq 1 30); do
+              if curl -sf localhost:3000/sante > /dev/null; then
+                echo 'front : OK'
+                docker compose -f /srv/flotte/compose.yml ps
+                exit 0
+              fi
+              sleep 1
+            done
+            echo 'front ne répond pas après 30 s'
+            docker compose -f /srv/flotte/compose.yml ps
+            exit 1"
