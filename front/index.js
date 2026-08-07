@@ -8,6 +8,23 @@ app.use(express.json());
 const API_URL = process.env.API_URL || "http://api:3000";
 const ANNEXE_URL = process.env.ANNEXE_URL || "http://annexe:3000";
 
+// --- Relais du vote : le navigateur ne peut pas joindre api:3000 (nom interne
+// Docker), il poste donc sur le front, qui transmet a l'api sur le reseau
+// interne. Si l'api est tombee : 503 propre, le front ne tombe pas avec.
+app.post("/votes", async (req, res) => {
+  try {
+    const r = await fetch(`${API_URL}/votes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req.body),
+      signal: AbortSignal.timeout(2000),
+    });
+    res.status(r.status).json(await r.json());
+  } catch {
+    res.status(503).json({ indisponible: true });
+  }
+});
+
 // --- Route /sante : le front reste sain meme si l'api tombe ---
 app.get("/sante", (req, res) => {
   res.json({ status: "ok" });
@@ -108,7 +125,9 @@ app.get("/", async (req, res) => {
       const pseudo = localStorage.getItem('pseudo') || document.getElementById('pseudo').value.trim();
       if (!pseudo) { alert('Entre ton pseudo d\\'abord !'); return; }
       try {
-        const res = await fetch('${API_URL}/votes', {
+        // URL relative : le navigateur d'un joueur ne connait pas 'api:3000'
+        // (nom interne Docker) — c'est le front qui relaie (route POST /votes).
+        const res = await fetch('/votes', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ question_id: questionId, pseudo, reponse })
