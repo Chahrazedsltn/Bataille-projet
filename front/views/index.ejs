@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#7C5CE8">
+<title>Quiz en direct</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="page">
+  <div class="entete-large">
+    <p class="marque"><span class="point-live"></span> Quiz en direct <span class="direct">· live</span></p>
+    <div class="entete">
+      <%- avatarSvg("?", 42) %>
+      <div class="identite" id="bloc-identite">
+        <span class="nom" id="nom-affiche">Invité</span>
+        <span class="badge-joueur">Joueur</span>
+      </div>
+      <span class="pastille-pts">⚡ <span id="pts-affiches">0</span> pts</span>
+    </div>
+  </div>
+
+  <div class="alerte" id="alerte-api">⚠️ Données indisponibles — l'équipage est dessus, la page reste à bord.</div>
+
+  <div class="grille-principale">
+    <div class="colonne-jeu">
+      <div class="carte" id="section-question">
+        <% if (question) { %>
+          <%- htmlQuestion(question) %>
+        <% } else { %>
+          <p class="vide"><%= apiDisponible ? "Aucune question active pour le moment — elle arrive." : "La question reviendra dès que l'API répond." %></p>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="colonne-laterale">
+      <div class="carte" id="carte-pseudo">
+        <div class="bloc-pseudo" id="bloc-pseudo">
+          <input type="text" id="champ-pseudo" maxlength="20" placeholder="Ton pseudo…" />
+          <button class="bouton-orange" id="btn-pseudo">Jouer</button>
+        </div>
+        <div class="salut-pseudo" id="salut-pseudo">
+          <span class="texte">Tu joues sous <b id="salut-nom"></b></span>
+          <button class="lien-changer" id="btn-changer">changer</button>
+        </div>
+      </div>
+
+      <div class="carte" id="section-classement">
+        <p class="eyebrow-carte">🏆 Classement</p>
+        <div id="classement-contenu"><%- htmlClassement(classement) %></div>
+      </div>
+
+      <div class="carte carte-hote">
+        <button class="bouton-arreter" id="btn-arreter">⏹ Arrêter la partie</button>
+      </div>
+    </div>
+  </div>
+
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Pont serveur -> client : l'état déjà connu côté serveur, pour un premier
+     rendu instantané sans attendre le premier fetch. app.js le lit ensuite. -->
+<script>window.ETAT_INITIAL = <%- JSON.stringify({ question, classement, apiDisponible, version }).replace(/</g, "\\u003c") %>;</script>
+<script src="/app.js"></script>
+</body>
+</html>
