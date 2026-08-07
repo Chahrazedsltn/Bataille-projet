@@ -1,0 +1,113 @@
+# compose.dev.yml : pour tester la flotte en local (build local, pas de registry)
+services:
+  front:
+    build:
+      context: .
+      dockerfile: front/Dockerfile
+    restart: unless-stopped
+    environment:
+      TABLEAU_URL: ${TABLEAU_URL:-http://host.docker.internal:9999}
+      GROUPE: ${GROUPE:-quiz-masters}
+      COULEUR: ${COULEUR:-#e05252}
+      SERVICE: front
+      VERSION: dev
+      URL_INTERNE: http://front:3000
+      API_URL: http://api:3000
+      ANNEXE_URL: http://annexe:3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/sante"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    restart: unless-stopped
+    environment:
+      TABLEAU_URL: ${TABLEAU_URL:-http://host.docker.internal:9999}
+      GROUPE: ${GROUPE:-quiz-masters}
+      COULEUR: ${COULEUR:-#e05252}
+      SERVICE: api
+      VERSION: dev
+      URL_INTERNE: http://api:3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-changeme}
+      DB_NAME: quiz
+      PAVILLON_FICHIER: /data/pavillon.txt
+    volumes:
+      - pavillon:/data
+    depends_on:
+      - db
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/sante"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+
+  annexe:
+    build:
+      context: .
+      dockerfile: annexe/Dockerfile
+    restart: unless-stopped
+    environment:
+      TABLEAU_URL: ${TABLEAU_URL:-http://host.docker.internal:9999}
+      GROUPE: ${GROUPE:-quiz-masters}
+      COULEUR: ${COULEUR:-#e05252}
+      SERVICE: annexe
+      VERSION: dev
+      URL_INTERNE: http://annexe:3000
+      API_URL: http://api:3000
+    depends_on:
+      - api
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/sante"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+      POSTGRES_DB: quiz
+    volumes:
+      - donnees:/var/lib/postgresql/data
+
+  prometheus:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    volumes:
+      - ./monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+      - ./monitoring/grafana-dashboard-provider.yml:/etc/grafana/provisioning/dashboards/provider.yml:ro
+      - ./monitoring/dashboard.json:/var/lib/grafana/dashboards/dashboard.json:ro
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  donnees:
+  pavillon:
