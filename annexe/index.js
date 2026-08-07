@@ -94,9 +94,19 @@ app.get("/stats", async (req, res) => {
   }
 });
 
-// --- Pavillon : placeholder ---
-app.post("/pavillon", (req, res) => {
-  res.status(501).json({ error: "Pas encore implemente" });
+// --- POST /pavillon : relaye vers l'api ---
+app.post("/pavillon", async (req, res) => {
+  try {
+    const reponse = await fetch(`${API_URL}/pavillon`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req.body),
+    });
+    const data = await reponse.json();
+    res.status(reponse.status).json(data);
+  } catch (err) {
+    res.status(503).json({ error: err.message });
+  }
 });
 
 // --- Metriques Prometheus ---
