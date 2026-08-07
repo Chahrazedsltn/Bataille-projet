@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#7C5CE8">
+<title>Quiz en direct — Accueil</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="page page-accueil">
+  <p class="marque"></span> Quiz en direct <span class="direct">· live</span></p>
+
+  <div class="carte carte-accueil">
+    <span class="puce-accueil">⚡</span>
+    <h1 class="titre-accueil">Prêt à jouer ?</h1>
+    <p class="texte-accueil">Le créateur n'a pas encore lancé la partie. Reviens dans un instant, ou clique ci-dessous si c'est toi qui animes.</p>
+
+    <div class="alerte" id="alerte-api" style="display:<%= apiDisponible ? 'none' : 'flex' %>">⚠️ L'API ne répond pas pour le moment.</div>
+
+    <button class="bouton-orange bouton-lancer" id="btn-lancer">🎬 Lancer le quiz</button>
+    <p class="attente" id="texte-attente">En attente du lancement…</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/accueil.js"></script>
+</body>
+</html>

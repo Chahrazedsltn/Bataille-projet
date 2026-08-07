@@ -1,0 +1,688 @@
+<title>Quiz en direct — Dossier technique</title>
+<style>
+  :root {
+    --encre: #0A0A0A; --papier: #FFFFFF; --contre: #FAFAFA;
+    --sourd: #6E6E6E; --tres-sourd: #B7B7B7;
+    --piste: #EDEDED; --ligne: #E2E2E2;
+    --ok: #1F8A5B; --ko: #C24438; --ok-fond: #EAF5EF; --ko-fond: #FBEEEC;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --encre: #F2F2F2; --papier: #101010; --contre: #171717;
+      --sourd: #9A9A9A; --tres-sourd: #5C5C5C;
+      --piste: #1E1E1E; --ligne: #2A2A2A;
+      --ok: #4CB37F; --ko: #E0685A; --ok-fond: #12241C; --ko-fond: #2A1917;
+    }
+  }
+  :root[data-theme="dark"] {
+    --encre: #F2F2F2; --papier: #101010; --contre: #171717;
+    --sourd: #9A9A9A; --tres-sourd: #5C5C5C;
+    --piste: #1E1E1E; --ligne: #2A2A2A;
+    --ok: #4CB37F; --ko: #E0685A; --ok-fond: #12241C; --ko-fond: #2A1917;
+  }
+  :root[data-theme="light"] {
+    --encre: #0A0A0A; --papier: #FFFFFF; --contre: #FAFAFA;
+    --sourd: #6E6E6E; --tres-sourd: #B7B7B7;
+    --piste: #EDEDED; --ligne: #E2E2E2;
+    --ok: #1F8A5B; --ko: #C24438; --ok-fond: #EAF5EF; --ko-fond: #FBEEEC;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; font-family: var(--sans); color: var(--encre); background: var(--papier);
+    line-height: 1.6; font-size: 16px;
+  }
+  a { color: var(--encre); }
+  ::selection { background: var(--encre); color: var(--papier); }
+
+  .enveloppe { max-width: 74rem; margin: 0 auto; padding: 0 2rem 6rem; }
+
+  /* ---------- en-tete ---------- */
+  header.entete {
+    border-bottom: 1px solid var(--ligne); padding: 3rem 0 2.2rem; margin-bottom: 2.5rem;
+  }
+  .marque-doc { display: flex; align-items: center; gap: .5rem; font-weight: 800; font-size: .82rem; margin-bottom: 1.6rem; }
+  .marque-doc .point { width: .4rem; height: .4rem; border-radius: 50%; background: var(--ok); flex: none; }
+  .marque-doc .direct { text-transform: uppercase; font-size: .66rem; letter-spacing: .1em; color: var(--sourd); font-weight: 700; }
+  .eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--sourd); margin: 0 0 .8rem; }
+  h1.titre-doc { font-size: clamp(2rem, 4.4vw, 3rem); font-weight: 800; letter-spacing: -.02em; margin: 0 0 .8rem; text-wrap: balance; }
+  .soustitre-doc { color: var(--sourd); font-size: 1.05rem; max-width: 46rem; margin: 0 0 1.8rem; line-height: 1.55; }
+  .meta-doc { display: flex; flex-wrap: wrap; gap: 1.6rem 2.4rem; }
+  .meta-doc dt { font-size: .66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tres-sourd); margin-bottom: .25rem; }
+  .meta-doc dd { margin: 0; font-weight: 600; font-size: .92rem; }
+  .meta-doc code { font-family: var(--mono); font-size: .84rem; background: var(--piste); padding: .1rem .4rem; border-radius: 4px; }
+
+  /* ---------- mise en page a deux colonnes ---------- */
+  .mise-en-page { display: grid; grid-template-columns: 15rem minmax(0,1fr); gap: 3.5rem; align-items: start; }
+  nav.sommaire { position: sticky; top: 2rem; padding-top: .2rem; }
+  nav.sommaire .titre-nav { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tres-sourd); margin-bottom: 1rem; }
+  nav.sommaire ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .1rem; counter-reset: som; }
+  nav.sommaire li { counter-increment: som; }
+  nav.sommaire a {
+    display: flex; gap: .6rem; text-decoration: none; color: var(--sourd); font-size: .86rem; font-weight: 600;
+    padding: .38rem 0; border-left: 2px solid transparent; padding-left: .8rem; margin-left: -.8rem;
+    transition: color .15s ease, border-color .15s ease;
+  }
+  nav.sommaire a::before { content: counter(som, decimal-leading-zero); font-family: var(--mono); font-weight: 500; color: var(--tres-sourd); flex: none; }
+  nav.sommaire a:hover { color: var(--encre); border-left-color: var(--ligne); }
+  @media (max-width: 900px) {
+    .mise-en-page { grid-template-columns: 1fr; }
+    nav.sommaire { position: static; border: 1px solid var(--ligne); border-radius: 8px; padding: 1.2rem 1.4rem; }
+  }
+
+  main { min-width: 0; }
+  section.bloc { padding: 2.6rem 0; border-bottom: 1px solid var(--ligne); scroll-margin-top: 1.5rem; }
+  section.bloc:last-child { border-bottom: none; }
+  .num-section { font-family: var(--mono); color: var(--tres-sourd); font-size: .8rem; font-weight: 600; }
+  h2.titre-section { font-size: 1.5rem; font-weight: 800; letter-spacing: -.01em; margin: .3rem 0 .5rem; text-wrap: balance; }
+  .chapo { color: var(--sourd); font-size: .98rem; max-width: 42rem; margin: 0 0 1.6rem; }
+  h3.titre-sous { font-size: 1.05rem; font-weight: 700; margin: 1.8rem 0 .8rem; }
+  p { margin: 0 0 1rem; max-width: 42rem; }
+  ul.liste, ol.liste { margin: 0 0 1rem; padding-left: 1.3rem; max-width: 42rem; }
+  ul.liste li, ol.liste li { margin-bottom: .45rem; }
+  strong { font-weight: 700; }
+  code.brin { font-family: var(--mono); font-size: .85em; background: var(--piste); padding: .08rem .38rem; border-radius: 4px; }
+
+  /* ---------- carte / encadre ---------- */
+  .carte { border: 1px solid var(--ligne); border-radius: 8px; padding: 1.4rem 1.6rem; background: var(--contre); }
+  .carte + .carte { margin-top: .9rem; }
+
+  /* ---------- bandeau de chiffres ---------- */
+  .bandeau-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1px; background: var(--ligne); border: 1px solid var(--ligne); border-radius: 8px; overflow: hidden; margin-bottom: .5rem; }
+  .chiffre { background: var(--papier); padding: 1.3rem 1.4rem; }
+  .chiffre .valeur { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 1.9rem; font-weight: 700; line-height: 1; }
+  .chiffre .label { color: var(--sourd); font-size: .74rem; font-weight: 600; margin-top: .5rem; }
+
+  /* ---------- tableau ---------- */
+  .scroll-tableau { overflow-x: auto; border: 1px solid var(--ligne); border-radius: 8px; margin-bottom: 1rem; }
+  table.donnees { width: 100%; border-collapse: collapse; font-size: .88rem; min-width: 34rem; }
+  table.donnees th, table.donnees td { text-align: left; padding: .7rem .9rem; border-bottom: 1px solid var(--ligne); vertical-align: top; }
+  table.donnees thead th { font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--sourd); background: var(--contre); }
+  table.donnees tbody tr:last-child td { border-bottom: none; }
+  table.donnees td code { font-family: var(--mono); font-size: .82em; }
+  table.donnees .col-etat { white-space: nowrap; }
+
+  .puce-etat { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 700; padding: .18rem .55rem; border-radius: 999px; }
+  .puce-etat.ok { color: var(--ok); background: var(--ok-fond); }
+  .puce-etat.ko { color: var(--ko); background: var(--ko-fond); }
+  .puce-etat.neutre { color: var(--sourd); background: var(--piste); }
+
+  /* ---------- bloc de code ---------- */
+  pre.code {
+    background: var(--encre); color: var(--papier); border-radius: 8px; padding: 1.1rem 1.3rem;
+    overflow-x: auto; font-family: var(--mono); font-size: .82rem; line-height: 1.6; margin: 0 0 1rem;
+  }
+  pre.code .com { opacity: .5; }
+
+  /* ---------- diagramme d'architecture ---------- */
+  .diagramme { border: 1px solid var(--ligne); border-radius: 8px; padding: 2rem 1.6rem 1.6rem; background: var(--contre); margin-bottom: 1rem; }
+  .rangee-diag { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+  .rangee-diag + .rangee-diag { margin-top: 1.4rem; }
+  .noeud { background: var(--papier); border: 1px solid var(--ligne); border-radius: 6px; padding: .7rem 1.1rem; font-size: .84rem; font-weight: 700; text-align: center; min-width: 8rem; }
+  .noeud .sous { display: block; font-weight: 500; color: var(--sourd); font-size: .72rem; margin-top: .15rem; font-family: var(--mono); }
+  .noeud.accent { border-color: var(--encre); }
+  .fleche-bas { display: flex; justify-content: center; color: var(--tres-sourd); font-size: 1.1rem; margin: .3rem 0; }
+  .legende-diag { text-align: center; font-size: .72rem; color: var(--sourd); margin-top: 1.2rem; }
+
+  /* ---------- avatar / lettre, cohérent avec l'app ---------- */
+  .jalon { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1.3rem; }
+  .jalon .pastille {
+    flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--piste); border: 1px solid var(--ligne);
+    display: grid; place-items: center; font-size: .74rem; font-weight: 700; font-family: var(--mono); margin-top: .1rem;
+  }
+  .jalon .contenu { min-width: 0; }
+  .jalon .titre-jalon { font-weight: 700; margin-bottom: .2rem; }
+  .jalon .texte-jalon { color: var(--sourd); font-size: .9rem; margin: 0; }
+
+  footer.pied { padding: 2.6rem 0 1rem; color: var(--tres-sourd); font-size: .78rem; text-align: center; }
+
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  @media print { nav.sommaire { display: none; } .mise-en-page { grid-template-columns: 1fr; } section.bloc { break-inside: avoid; } }
+</style>
+
+<header class="entete">
+  <div class="enveloppe">
+    <p class="marque-doc"><span class="point"></span> Quiz en direct <span class="direct">· dossier technique</span></p>
+    <p class="eyebrow">Bataille des Services — Journée 5</p>
+    <h1 class="titre-doc">Comment on a construit, cassé et réparé notre service</h1>
+    <p class="soustitre-doc">
+      Ce document remplace la présentation orale : il décrit, avec le détail technique complet, l'application livrée,
+      son architecture, sa chaîne de livraison et les incidents traités — du premier commit jusqu'aux derniers
+      ajustements d'interface.
+    </p>
+    <dl class="meta-doc">
+      <div><dt>Équipe</dt><dd>Abdelhadi Moumou · Chahrazed Soltani</dd></div>
+      <div><dt>Dépôt</dt><dd><a href="https://github.com/Chahrazedsltn/Bataille-projet.git" target="_blank" rel="noopener noreferrer">https://github.com/Chahrazedsltn/Bataille-projet.git</a></dd></div>
+      <div><dt>Application</dt><dd>Quiz en direct (3 microservices)</dd></div>
+      <div><dt>Date</dt><dd>7 août 2026</dd></div>
+    </dl>
+  </div>
+</header>
+
+<div class="enveloppe">
+  <div class="mise-en-page">
+    <nav class="sommaire">
+      <p class="titre-nav">Sommaire</p>
+      <ol>
+        <li><a href="#contexte">Contexte &amp; contrainte</a></li>
+        <li><a href="#architecture">Architecture</a></li>
+        <li><a href="#stack">Stack technique</a></li>
+        <li><a href="#front">Le service front</a></li>
+        <li><a href="#api">Le service api</a></li>
+        <li><a href="#annexe">Le service annexe</a></li>
+        <li><a href="#pouls">Le pouls &amp; les métriques</a></li>
+        <li><a href="#journal">Journal des correctifs</a></li>
+        <li><a href="#cicd">Intégration &amp; livraison continues</a></li>
+        <li><a href="#resilience">Résilience &amp; observabilité</a></li>
+        <li><a href="#securite">Sécurité</a></li>
+        <li><a href="#repartition">Répartition du travail</a></li>
+        <li><a href="#bilan">Bilan</a></li>
+      </ol>
+    </nav>
+
+    <main>
+
+      <section class="bloc" id="contexte">
+        <span class="num-section">01</span>
+        <h2 class="titre-section">Contexte &amp; contrainte</h2>
+        <p class="chapo">
+          Le TP "Bataille des Services" demande de construire une application en microservices, de la livrer via une
+          vraie chaîne CI/CD jusqu'à une machine cible, et de la garder vivante devant la classe : chaque service doit
+          envoyer un battement de cœur régulier à un tableau de bord commun (<code class="brin">services-battle.vercel.app</code>),
+          qui affiche l'état de tous les groupes en direct.
+        </p>
+        <p>
+          On a choisi de construire <strong>un quiz en direct</strong> : les joueurs répondent depuis leur téléphone à des
+          questions de culture DevOps/Docker/Kubernetes, un classement se met à jour en temps réel, projeté à l'écran.
+          Le choix n'était pas anodin — il nous donne trois services qui ont une vraie raison de dépendre les uns des
+          autres (front → api → base de données, annexe → api), ce qui rend les pannes simulées du TP significatives
+          plutôt qu'artificielles.
+        </p>
+        <div class="carte">
+          <strong>Ce qui est noté</strong> — d'après le support de cours : la chaîne DevOps (conteneurisation, livraison,
+          supervision, résilience, hygiène du dépôt), pas la richesse fonctionnelle de l'application. Ce dossier suit
+          donc cet ordre de priorité : l'architecture et la chaîne de livraison d'abord, le détail produit ensuite.
+        </div>
+      </section>
+
+      <section class="bloc" id="architecture">
+        <span class="num-section">02</span>
+        <h2 class="titre-section">Architecture</h2>
+        <p class="chapo">
+          Trois services Node.js, une base PostgreSQL, une paire Prometheus/Grafana pour la supervision. Le navigateur
+          ne parle jamais qu'au <strong>front</strong> — c'est lui qui relaie vers les autres services, qui restent sur
+          le réseau interne Docker.
+        </p>
+
+        <div class="diagramme">
+          <div class="rangee-diag">
+            <div class="noeud accent">Navigateur<span class="sous">joueur / projection</span></div>
+          </div>
+          <div class="fleche-bas">↓</div>
+          <div class="rangee-diag">
+            <div class="noeud accent">front<span class="sous">:3000 — publié</span></div>
+          </div>
+          <div class="fleche-bas">↓ relais serveur → serveur, jamais depuis le navigateur ↓</div>
+          <div class="rangee-diag">
+            <div class="noeud">api<span class="sous">interne :3000</span></div>
+            <div class="noeud">annexe<span class="sous">interne :3000</span></div>
+          </div>
+          <div class="fleche-bas">↓</div>
+          <div class="rangee-diag">
+            <div class="noeud">PostgreSQL<span class="sous">questions · votes</span></div>
+          </div>
+          <p class="legende-diag">
+            En parallèle : les 3 services + Prometheus/Grafana envoient un battement toutes les ~5 s vers le tableau de
+            classe, et exposent chacun <code class="brin">/metrics</code> à Prometheus.
+          </p>
+        </div>
+
+        <p>
+          Cette contrainte "le navigateur n'atteint jamais <code class="brin">api:3000</code>" n'est pas un choix
+          esthétique : <code class="brin">api</code> et <code class="brin">annexe</code> sont des noms DNS internes à
+          Docker, invisibles depuis un vrai téléphone. Le premier front n'appliquait pas cette règle — voir le premier
+          correctif du <a href="#journal">journal</a>, sans lequel personne n'aurait pu voter le jour de la démo.
+        </p>
+      </section>
+
+      <section class="bloc" id="stack">
+        <span class="num-section">03</span>
+        <h2 class="titre-section">Stack technique</h2>
+        <div class="scroll-tableau">
+          <table class="donnees">
+            <thead><tr><th>Couche</th><th>Choix</th><th>Rôle dans le projet</th></tr></thead>
+            <tbody>
+              <tr><td>Serveur</td><td><code>Node.js</code> + <code>Express 4</code></td><td>Les trois services (front, api, annexe) partagent le même squelette.</td></tr>
+              <tr><td>Rendu HTML</td><td><code>EJS</code></td><td>Templates serveur pour le front — remplace un gros template littéral JS difficile à déboguer.</td></tr>
+              <tr><td>Base de données</td><td><code>PostgreSQL 16</code> (<code>pg</code>)</td><td>Questions, choix, votes ; le classement est calculé par agrégation SQL.</td></tr>
+              <tr><td>Conteneurisation</td><td><code>Docker</code> + <code>docker compose</code></td><td>Un Dockerfile par service, orchestrés par <code>compose.prod.yml</code>.</td></tr>
+              <tr><td>Supervision</td><td><code>prom-client</code>, <code>Prometheus</code>, <code>Grafana</code></td><td>Métriques applicatives exposées par chaque service, scrapées et visualisées.</td></tr>
+              <tr><td>Intégration continue</td><td><code>GitHub Actions</code></td><td>Build multi-arch, tests de syntaxe, publication d'images, déploiement.</td></tr>
+              <tr><td>Livraison</td><td>Runner self-hosted + SSH</td><td>Déploie sur une machine cible simulée (<code>Dockerfile.vm</code>).</td></tr>
+              <tr><td>Kubernetes</td><td>Manifestes <code>k8s/</code></td><td>ConfigMap, Secret, PVC — alternative d'orchestration préparée en plus de Compose.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="bloc" id="front">
+        <span class="num-section">04</span>
+        <h2 class="titre-section">Le service front</h2>
+        <p class="chapo">
+          Seul service exposé publiquement (port <code class="brin">3000</code>). Son rôle : afficher la page, relayer
+          chaque appel vers <code class="brin">api</code>/<code class="brin">annexe</code>, et ne jamais tomber juste
+          parce qu'une dépendance interne est indisponible.
+        </p>
+
+        <h3 class="titre-sous">Deux pages, un seul aiguillage</h3>
+        <p>
+          La route <code class="brin">GET /</code> interroge <code class="brin">/partie/etat</code> côté api :
+        </p>
+        <ul class="liste">
+          <li><strong>Partie non démarrée</strong> → rend <code class="brin">accueil.ejs</code> : écran "Prêt à jouer ?"
+            avec un bouton "Lancer le quiz". Les joueurs déjà sur cette page sont redirigés automatiquement dès que
+            l'hôte lance la partie (sondage de <code class="brin">/partie/etat</code> toutes les 3 s).</li>
+          <li><strong>Partie en cours</strong> → rend <code class="brin">index.ejs</code> : la question active, les choix,
+            le classement, et le bouton hôte "Arrêter la partie".</li>
+        </ul>
+
+        <h3 class="titre-sous">Le relais, pas le lien direct</h3>
+        <p>
+          Toutes les routes qui touchent une dépendance interne passent par un relais serveur générique
+          (<code class="brin">relayer()</code>) qui capture les erreurs réseau et renvoie un <code class="brin">503</code>
+          propre plutôt que de laisser tomber toute la page :
+        </p>
+        <pre class="code">async function relayer(base, chemin, options = {}) {
+  try {
+    const r = await fetch(`${'$'}{base}${'$'}{chemin}`, { ...options, signal: AbortSignal.timeout(2000) });
+    return { code: r.status, corps: await r.json() };
+  } catch {
+    return null; <span class="com">// jamais d'exception qui remonte jusqu'au navigateur</span>
+  }
+}</pre>
+
+        <h3 class="titre-sous">Rendu et rafraîchissement côté client</h3>
+        <p>
+          <code class="brin">public/app.js</code> reçoit un état initial injecté par le serveur
+          (<code class="brin">window.ETAT_INITIAL</code>, posé par <code class="brin">index.ejs</code>), puis prend le
+          relais : rendu de la question, gestion du vote, mise à jour du classement. La barre "Actualisation" est une
+          transition CSS pilotée par largeur (pas un <code class="brin">setInterval</code> qui recalcule des pourcentages
+          à la main) — plus robuste, sans dérive possible.
+        </p>
+
+        <h3 class="titre-sous">Interrupteur "Arrêter / Reprendre la partie"</h3>
+        <p>
+          Un bouton côté hôte bascule l'état de la partie. Ce n'est volontairement pas un système de comptes ou de
+          salons : un simple drapeau côté api, cohérent avec la taille réelle du besoin (une seule partie, une classe).
+          Quand la partie est arrêtée : le vote est refusé (<code class="brin">HTTP 423</code>), le rafraîchissement
+          automatique est coupé côté client, et la barre se fige exactement là où elle en était — le détail de cette
+          mise au point fait l'objet de plusieurs entrées du <a href="#journal">journal des correctifs</a>.
+        </p>
+
+        <h3 class="titre-sous">Direction visuelle</h3>
+        <p>
+          L'interface a été reprise dans une direction éditoriale minimale — noir, blanc, gris, bordures fines,
+          typographie système sans fioriture — pour rester lisible en projection et cohérente sur desktop comme sur
+          mobile. C'est la charte reprise dans ce document même.
+        </p>
+      </section>
+
+      <section class="bloc" id="api">
+        <span class="num-section">05</span>
+        <h2 class="titre-section">Le service api</h2>
+        <p class="chapo">
+          Détient l'état du jeu et la seule connexion à PostgreSQL. Initialise son propre schéma au démarrage — aucune
+          migration manuelle requise pour repartir de zéro sur une autre machine.
+        </p>
+
+        <h3 class="titre-sous">Schéma</h3>
+        <pre class="code">CREATE TABLE questions (
+  id SERIAL PRIMARY KEY,
+  texte TEXT NOT NULL,
+  reponse_correcte TEXT NOT NULL,
+  choix TEXT[] NOT NULL DEFAULT '{}',
+  active BOOLEAN DEFAULT false
+);
+CREATE TABLE votes (
+  id SERIAL PRIMARY KEY,
+  question_id INTEGER REFERENCES questions(id),
+  pseudo TEXT NOT NULL,
+  reponse TEXT NOT NULL,
+  correct BOOLEAN DEFAULT false,
+  created_at TIMESTAMP DEFAULT NOW()
+);</pre>
+        <p>15 questions de culture Docker/Kubernetes/CI-CD sont insérées au premier démarrage si la table est vide.</p>
+
+        <h3 class="titre-sous">Machine à états de la partie</h3>
+        <div class="scroll-tableau">
+          <table class="donnees">
+            <thead><tr><th>Route</th><th>Effet</th></tr></thead>
+            <tbody>
+              <tr><td><code>POST /partie/demarrer</code></td><td>Passe <code>partieActive</code> à <code>true</code>.</td></tr>
+              <tr><td><code>POST /partie/arreter</code></td><td>Passe <code>partieActive</code> à <code>false</code> ; bloque les votes et la rotation.</td></tr>
+              <tr><td><code>POST /partie/reprendre</code></td><td>Repasse à <code>true</code> ; la question en cours ne change pas.</td></tr>
+              <tr><td><code>GET /partie/etat</code></td><td>État courant, sondé par le front.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="titre-sous">Rotation des questions</h3>
+        <p>
+          Deux déclencheurs pour passer à la question suivante, tous les deux gardés par l'état de la partie :
+        </p>
+        <ul class="liste">
+          <li><strong>Filet de sécurité</strong> — une rotation automatique toutes les 15 s
+            (<code class="brin">ROTATION_QUESTION_MS</code>), si personne ne répond.</li>
+          <li><strong>Sur vote</strong> — dès qu'un joueur répond, la question suivante s'active immédiatement, sans
+            attendre le prochain tick. La fonction re-vérifie <code class="brin">partieActive</code> juste avant
+            d'écrire la nouvelle question active, pour fermer la fenêtre de course avec un arrêt survenu entre-temps.</li>
+        </ul>
+
+        <h3 class="titre-sous">Score</h3>
+        <p>
+          Calculé par agrégation SQL plutôt que stocké : <code class="brin">COUNT(*) FILTER (WHERE correct) * 10</code>
+          par joueur — 10 points par bonne réponse, pas de double comptabilité entre l'insertion du vote et le classement.
+        </p>
+      </section>
+
+      <section class="bloc" id="annexe">
+        <span class="num-section">06</span>
+        <h2 class="titre-section">Le service annexe</h2>
+        <p class="chapo">
+          N'a pas d'accès direct à la base : il appelle <code class="brin">api</code> pour tout, et transforme.
+          Sa raison d'être dans l'exercice est de créer une vraie dépendance service-à-service à observer et à casser.
+        </p>
+        <ul class="liste">
+          <li><code class="brin">GET /classement</code> — trie <code class="brin">classement/raw</code> (venu de l'api),
+            ajoute le rang et le taux de réussite.</li>
+          <li><code class="brin">GET /stats</code> — agrège joueurs / réponses / taux global.</li>
+          <li><code class="brin">GET /travail</code> — travail réel mesuré (tri, calcul de taux), compté dans les
+            métriques Prometheus.</li>
+        </ul>
+        <p>
+          Sa route <code class="brin">/sante</code> vérifie explicitement que l'api répond : elle ne ment jamais sur
+          l'état d'une dépendance cassée.
+        </p>
+      </section>
+
+      <section class="bloc" id="pouls">
+        <span class="num-section">07</span>
+        <h2 class="titre-section">Le pouls &amp; les métriques</h2>
+        <p class="chapo">
+          Deux modules partagés (<code class="brin">shared/</code>), importés par les trois services, pour ne pas
+          dupliquer la logique de supervision trois fois.
+        </p>
+
+        <h3 class="titre-sous"><code class="brin">pouls.js</code> — le battement vers le tableau de classe</h3>
+        <p>
+          Toutes les ~5 s, chaque service <code class="brin">POST</code> son état vers
+          <code class="brin">TABLEAU_URL/api/pouls</code> : groupe, couleur, nom du service, version, et compteur de
+          "coups encaissés". Le tableau peut répondre avec un ordre — un nouveau délai avant le prochain battement, ou
+          un nombre de coups à encaisser (charge à générer sur <code class="brin">/travail</code>) — ce qui permet au
+          prof de piloter une charge à distance sur toute la classe.
+        </p>
+
+        <h3 class="titre-sous"><code class="brin">metrics.js</code> — l'instrumentation Prometheus</h3>
+        <div class="scroll-tableau">
+          <table class="donnees">
+            <thead><tr><th>Métrique</th><th>Type</th><th>Ce qu'elle capture</th></tr></thead>
+            <tbody>
+              <tr><td><code>quiz_coups_encaisses_total</code></td><td>Counter</td><td>Requêtes traitées sur <code>/travail</code>, par service.</td></tr>
+              <tr><td><code>quiz_travail_duree_secondes</code></td><td>Histogram</td><td>Latence réelle de <code>/travail</code>.</td></tr>
+              <tr><td><code>quiz_dependance_etat</code></td><td>Gauge</td><td>0/1 — la dépendance d'un service répond-elle ?</td></tr>
+              <tr><td><code>quiz_version_info</code></td><td>Gauge</td><td>Version qui tourne, par service.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Plus les métriques par défaut de <code class="brin">prom-client</code> (CPU, mémoire, event loop). Chaque
+          service expose <code class="brin">GET /metrics</code>, scrapé par Prometheus, visualisé dans le tableau de
+          bord Grafana provisionné (<code class="brin">monitoring/dashboard.json</code>).
+        </p>
+      </section>
+
+      <section class="bloc" id="journal">
+        <span class="num-section">08</span>
+        <h2 class="titre-section">Journal des correctifs</h2>
+        <p class="chapo">
+          Dans l'ordre où ils ont été trouvés et traités — la plupart pendant les répétitions avant la démo.
+        </p>
+
+        <div class="jalon">
+          <span class="pastille">01</span>
+          <div class="contenu">
+            <p class="titre-jalon">Le vote était injoignable depuis un vrai téléphone</p>
+            <p class="texte-jalon">Le front appelait <code class="brin">http://api:3000/votes</code> directement depuis
+              le navigateur — <code class="brin">api</code> est un nom DNS interne à Docker, invisible hors du réseau
+              compose. Personne n'aurait pu voter le jour de la démo. Corrigé par une route de relais côté serveur
+              (<code class="brin">POST /votes</code> sur le front) et un appel relatif côté client.</p>
+          </div>
+        </div>
+        <div class="jalon">
+          <span class="pastille">02</span>
+          <div class="contenu">
+            <p class="titre-jalon">Crash JS au chargement</p>
+            <p class="texte-jalon"><code class="brin">Cannot read properties of null (reading 'addEventListener')</code>
+              — du code mort référençait des éléments d'une ancienne barre de navigation mobile, supprimée lors d'une
+              refonte précédente. Bloc de code retiré.</p>
+          </div>
+        </div>
+        <div class="jalon">
+          <span class="pastille">03</span>
+          <div class="contenu">
+            <p class="titre-jalon">Migration vers EJS</p>
+            <p class="texte-jalon">Le HTML du front vivait dans un template littéral JS géant (~600 lignes, police
+              encodée en base64). Extrait en vues EJS + fichiers statiques (<code class="brin">views/</code>,
+              <code class="brin">public/</code>) — plus lisible, plus facile à déboguer.</p>
+          </div>
+        </div>
+        <div class="jalon">
+          <span class="pastille">04</span>
+          <div class="contenu">
+            <p class="titre-jalon">Page d'accueil manquante</p>
+            <p class="texte-jalon">La partie démarrait automatiquement au boot du service, sans écran d'attente ni
+              contrôle de lancement. Ajout de la machine à états <code class="brin">partieActive</code> côté api et
+              de l'écran <code class="brin">accueil.ejs</code> côté front.</p>
+          </div>
+        </div>
+        <div class="jalon">
+          <span class="pastille">05</span>
+          <div class="contenu">
+            <p class="titre-jalon">Barre "Actualisation" en boucle rapide</p>
+            <p class="texte-jalon">L'animation reposait sur un <code class="brin">setInterval</code> JS recalculant une
+              largeur en pourcentage — fragile, sujette à dérive et à empilement si la question se re-rendait vite.
+              Remplacée par une transition CSS pure (largeur 0 → 100 % sur la durée du cycle).</p>
+          </div>
+        </div>
+        <div class="jalon">
+          <span class="pastille">06</span>
+          <div class="contenu">
+            <p class="titre-jalon">La barre tournait 5 fois avant que la question ne change</p>
+            <p class="texte-jalon">Le rafraîchissement client (3 s) et la rotation des questions côté api (15 s)
+              n'étaient pas synchronisés : la barre se remplissait cinq fois pour rien à chaque changement réel. Le
+              rafraîchissement a été aligné sur le rythme de rotation (15 s).</p>
+          </div>
+        </div>
+        <div class="jalon">
+          <span class="pastille">07</span>
+          <div class="contenu">
+            <p class="titre-jalon">Pas d'avancement immédiat après une réponse</p>
+            <p class="texte-jalon">Répondre attendait le prochain tick de rotation automatique. La question suivante
+              s'active désormais tout de suite après un vote, la rotation à 15 s ne restant qu'un filet de sécurité.</p>
+          </div>
+        </div>
+        <div class="jalon">
+          <span class="pastille">08</span>
+          <div class="contenu">
+            <p class="titre-jalon">La question continuait d'avancer même partie arrêtée</p>
+            <p class="texte-jalon">Deux causes cumulées : côté api, une rotation déjà lancée pouvait terminer son
+              écriture juste après l'arrêt (fenêtre de course) ; côté front, le minuteur de rafraîchissement continuait
+              de tourner en arrière-plan. Corrigé par une double vérification de l'état côté api, et par l'arrêt
+              explicite du minuteur côté client.</p>
+          </div>
+        </div>
+        <div class="jalon">
+          <span class="pastille">09</span>
+          <div class="contenu">
+            <p class="titre-jalon">La barre revenait à zéro en arrêtant, puis recommençait un cycle complet en reprenant</p>
+            <p class="texte-jalon">Visuellement trompeur — on aurait dit que tout repartait de zéro. La barre se fige
+              maintenant exactement à sa position au moment de l'arrêt, et la reprise continue jusqu'à 100 % sur le
+              temps réellement restant, avant de retrouver le rythme normal.</p>
+          </div>
+        </div>
+        <div class="jalon">
+          <span class="pastille">10</span>
+          <div class="contenu">
+            <p class="titre-jalon">Refonte visuelle &amp; finitions</p>
+            <p class="texte-jalon">Passage à une direction noir/blanc/gris éditoriale adaptée au desktop. Deux retours
+              directs traités : les choix de réponse n'avaient pas de bordure visible (ajout d'une bordure pleine
+              arrondie par choix, plutôt que de simples lignes de séparation), et les avatars du classement gardaient
+              d'anciens dégradés colorés incohérents avec le nouveau design (remplacés par une simple initiale sur fond
+              neutre).</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="bloc" id="cicd">
+        <span class="num-section">09</span>
+        <h2 class="titre-section">Intégration &amp; livraison continues</h2>
+        <p class="chapo">
+          Un seul workflow GitHub Actions (<code class="brin">.github/workflows/flotte.yml</code>), deux jobs.
+        </p>
+
+        <h3 class="titre-sous">Job <code class="brin">build</code></h3>
+        <ul class="liste">
+          <li>Matrice sur les trois services (<code class="brin">front</code>, <code class="brin">api</code>,
+            <code class="brin">annexe</code>), construits en parallèle.</li>
+          <li>Vérification de syntaxe (<code class="brin">node --check</code>) avant toute étape Docker — échec rapide,
+            pas de build inutile sur du JS cassé.</li>
+          <li>Build multi-architecture (<code class="brin">linux/amd64</code> + <code class="brin">linux/arm64</code>)
+            via <code class="brin">buildx</code> — la machine cible n'est pas forcément la même architecture que les
+            runners GitHub.</li>
+          <li>Image taguée au <code class="brin">sha</code> du commit ; poussée sur le registry uniquement si la branche
+            est <code class="brin">main</code> — une branche de travail construit et vérifie, mais ne publie rien.</li>
+        </ul>
+
+        <h3 class="titre-sous">Job <code class="brin">deploy</code></h3>
+        <ul class="liste">
+          <li>Tourne sur un <strong>runner self-hosted</strong>, celui qui peut atteindre la machine cible.</li>
+          <li>La clé de déploiement est chargée en mémoire via <code class="brin">webfactory/ssh-agent</code> — jamais
+            écrite sur disque.</li>
+          <li><code class="brin">compose.prod.yml</code> et le dossier <code class="brin">monitoring/</code> sont
+            envoyés par <code class="brin">scp</code> vers <code class="brin">/srv/flotte</code> sur la cible.</li>
+          <li>Un <code class="brin">.env</code> est réécrit à distance (tag = sha du commit), puis
+            <code class="brin">docker compose pull &amp;&amp; up -d</code> — rejouable indéfiniment sans rien casser
+            (idempotence).</li>
+          <li>Vérification finale : boucle de <code class="brin">curl /sante</code> jusqu'à 30 s. Une pipeline verte qui
+            a livré un service mort est considérée pire qu'une pipeline rouge — elle échoue explicitement si le service
+            ne répond pas.</li>
+        </ul>
+
+        <div class="carte">
+          Machine cible simulée par <code class="brin">Dockerfile.vm</code> (<code class="brin">docker:dind</code> +
+          <code class="brin">openssh-server</code>), accessible uniquement par clé — la connexion est refusée sans elle,
+          vérifié explicitement pendant la mise en place.
+        </div>
+      </section>
+
+      <section class="bloc" id="resilience">
+        <span class="num-section">10</span>
+        <h2 class="titre-section">Résilience &amp; observabilité</h2>
+
+        <h3 class="titre-sous">Ce qui tient tout seul</h3>
+        <ul class="liste">
+          <li><code class="brin">restart: unless-stopped</code> sur tous les services — un conteneur tué revient sans
+            intervention.</li>
+          <li>Un <code class="brin">healthcheck</code> par service (<code class="brin">/sante</code>), qui vérifie une
+            vraie dépendance (la base pour l'api, l'api pour l'annexe) plutôt qu'un simple "je suis vivant".</li>
+          <li>Dégradation propre : une dépendance interne indisponible renvoie un <code class="brin">503</code> maîtrisé,
+            jamais un service qui tombe en cascade.</li>
+        </ul>
+
+        <h3 class="titre-sous">Ce qu'on a testé volontairement</h3>
+        <p>
+          <code class="brin">pannes.sh</code> tire au hasard l'une de 6 pannes sur la machine cible, sans que l'équipe
+          sache laquelle — l'exercice est de la diagnostiquer au tableau de classe et sur les métriques, pas de la
+          deviner à l'avance.
+        </p>
+        <div class="scroll-tableau">
+          <table class="donnees">
+            <thead><tr><th>#</th><th>Panne provoquée</th><th>Ce qui casse réellement</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Conteneur tué</td><td>Le process meurt ; la politique de redémarrage décide de la suite.</td></tr>
+              <tr><td>2</td><td>Base coupée</td><td>La dépendance de l'api disparaît, pas l'api elle-même.</td></tr>
+              <tr><td>3</td><td>Volume illisible (<code>chmod 000</code>)</td><td>Le service tourne, son stockage ne répond plus.</td></tr>
+              <tr><td>4</td><td>Secret effacé</td><td><code>DB_PASSWORD</code> vidé — configuration incomplète, image intacte.</td></tr>
+              <tr><td>5</td><td>Tag introuvable</td><td>Le registry ne connaît pas la version demandée.</td></tr>
+              <tr><td>6</td><td>Tableau injoignable</td><td>Rien n'est cassé dans le service — seul le chemin vers le tableau l'est.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Procédure de remontée complète, les 6 pannes et 3 commandes de diagnostic sont détaillées dans
+          <code class="brin">docs/RUNBOOK_FLOTTE.md</code>, écrit pour qu'un tiers puisse l'appliquer sans connaître le
+          projet à l'avance.
+        </p>
+      </section>
+
+      <section class="bloc" id="securite">
+        <span class="num-section">11</span>
+        <h2 class="titre-section">Sécurité</h2>
+        <ul class="liste">
+          <li>Tout contenu venant d'un joueur ou de l'api est échappé avant insertion dans le HTML rendu côté serveur
+            (<code class="brin">echap()</code>) — un pseudo <code class="brin">&lt;script&gt;…</code> ne s'exécute jamais
+            sur l'écran projeté.</li>
+          <li>Aucun secret dans le dépôt : <code class="brin">.env</code> est ignoré par git, seul
+            <code class="brin">.env.example</code> (valeurs factices) est versionné.</li>
+          <li>Mot de passe base de données, jeton Docker Hub et clé SSH de déploiement vivent exclusivement dans les
+            secrets GitHub Actions — jamais en clair dans les logs ni dans les fichiers du dépôt.</li>
+          <li>La clé privée de déploiement est chargée en mémoire par l'agent SSH pendant le job, jamais écrite sur le
+            disque du runner.</li>
+        </ul>
+      </section>
+
+      <section class="bloc" id="repartition">
+        <span class="num-section">12</span>
+        <h2 class="titre-section">Répartition du travail</h2>
+        <div class="scroll-tableau">
+          <table class="donnees">
+            <thead><tr><th>Chantier</th><th class="col-etat">Porté par</th></tr></thead>
+            <tbody>
+              <tr><td>Squelette des 3 services, monitoring, manifestes k8s, runbook initial</td><td class="col-etat">Chahrazed</td></tr>
+              <tr><td>Images Docker, pipeline de livraison, machine cible simulée</td><td class="col-etat">Abdelhadi</td></tr>
+              <tr><td>Correctif critique du relais de vote</td><td class="col-etat">Abdelhadi</td></tr>
+              <tr><td>Configuration locale de test, verrouillage des dépendances</td><td class="col-etat">Chahrazed</td></tr>
+              <tr><td>Migration EJS, page d'accueil, machine à états de la partie, refonte visuelle, journal des correctifs UI ci-dessus</td><td class="col-etat">Abdelhadi</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="bloc" id="bilan">
+        <span class="num-section">13</span>
+        <h2 class="titre-section">Bilan</h2>
+        <div class="bandeau-chiffres">
+          <div class="chiffre"><div class="valeur">3</div><div class="label">microservices</div></div>
+          <div class="chiffre"><div class="valeur">15</div><div class="label">questions en base</div></div>
+          <div class="chiffre"><div class="valeur">6</div><div class="label">classes de pannes couvertes</div></div>
+          <div class="chiffre"><div class="valeur">2</div><div class="label">architectures d'image (amd64/arm64)</div></div>
+          <div class="chiffre"><div class="valeur">10</div><div class="label">correctifs journalisés</div></div>
+        </div>
+        <p>
+          Le service tient debout seul (redémarrage automatique, dégradation propre des dépendances), se déploie d'un
+          push sur <code class="brin">main</code> sans intervention manuelle, et reste observable de bout en bout —
+          battement vers le tableau de classe, métriques Prometheus, tableau de bord Grafana. L'essentiel du travail
+          fonctionnel restant volontairement écarté (comptes joueurs, salons multi-parties, minuteur par question) l'a
+          été par choix : le barème porte sur la chaîne DevOps, pas sur la richesse du quiz, et chaque fonctionnalité
+          ajoutée reste proportionnée à ce qu'une classe qui teste depuis son téléphone a réellement besoin.
+        </p>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<footer class="pied">Dossier technique — Quiz en direct · Bataille des Services, Journée 5</footer>

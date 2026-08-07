@@ -164,6 +164,9 @@ app.post("/questions/:id/next", async (req, res) => {
 
 // --- POST /votes : recevoir une reponse ---
 app.post("/votes", async (req, res) => {
+  if (!partieActive) {
+    return res.status(423).json({ error: "La partie est arretee", active: false });
+  }
   const { question_id, pseudo, reponse } = req.body;
   if (!question_id || !pseudo || !reponse) {
     return res.status(400).json({ error: "question_id, pseudo et reponse sont requis" });
@@ -178,6 +181,10 @@ app.post("/votes", async (req, res) => {
       "INSERT INTO votes (question_id, pseudo, reponse, correct) VALUES ($1, $2, $3, $4)",
       [question_id, pseudo, reponse, correct]
     );
+    // Un vote fait avancer directement a la question suivante — pas besoin
+    // d'attendre le tick de rotation automatique (qui reste le filet de securite
+    // si personne ne repond).
+    await passerALaSuivante();
     res.status(201).json({ correct });
   } catch (err) {
     res.status(503).json({ error: err.message });
@@ -239,9 +246,32 @@ app.post("/pavillon", (req, res) => {
   }
 });
 
+// --- Etat de la partie : au demarrage du service, personne n'a encore lance
+// le quiz (page d'accueil cote front). Le createur clique "Lancer", ou peut
+// arreter/reprendre en cours de route. En memoire seulement : un interrupteur,
+// pas un systeme de comptes ou de salons.
+let partieActive = false;
+
+app.post("/partie/demarrer", (req, res) => {
+  partieActive = true;
+  res.json({ active: partieActive });
+});
+app.post("/partie/arreter", (req, res) => {
+  partieActive = false;
+  res.json({ active: partieActive });
+});
+app.post("/partie/reprendre", (req, res) => {
+  partieActive = true;
+  res.json({ active: partieActive });
+});
+app.get("/partie/etat", (req, res) => {
+  res.json({ active: partieActive });
+});
+
 // --- Rotation automatique : sans elle, la meme question reste affichee toute
 // la demo. Passe a la suivante, et boucle sur la premiere apres la derniere.
 async function passerALaSuivante() {
+  if (!partieActive) return;
   const client = await pool.connect();
   try {
     const { rows: actives } = await client.query("SELECT id FROM questions WHERE active = true LIMIT 1");
@@ -255,7 +285,9 @@ async function passerALaSuivante() {
     const cible = suivante.length > 0 ? suivante[0].id : (await client.query(
       "SELECT id FROM questions ORDER BY id LIMIT 1"
     )).rows[0]?.id;
-    if (cible) await client.query("UPDATE questions SET active = true WHERE id = $1", [cible]);
+    // Re-verifie juste avant d'activer la suivante : si "arreter" est arrive
+    // pendant ces requetes, on ne doit pas quand meme faire avancer la partie.
+    if (cible && partieActive) await client.query("UPDATE questions SET active = true WHERE id = $1", [cible]);
   } catch (err) {
     console.error("[api] rotation question :", err.message);
   } finally {

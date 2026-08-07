@@ -15,6 +15,8 @@ WORKDIR /app
 COPY --from=deps /app/front/node_modules ./node_modules
 COPY shared/ ./shared/
 COPY front/package.json front/index.js ./front/
+COPY front/views/ ./front/views/
+COPY front/public/ ./front/public/
 # utilisateur non privilégié + /data pour le pavillon (volume monté par compose)
 RUN addgroup -S app && adduser -S app -G app \
     && mkdir -p /data && chown app:app /data
