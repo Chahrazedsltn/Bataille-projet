@@ -1,0 +1,107 @@
+# compose.prod.yml : la flotte telle qu'elle tourne sur la machine cible
+services:
+  front:
+    image: ${REGISTRY}/${GROUPE}-front:${TAG}
+    restart: unless-stopped
+    environment:
+      TABLEAU_URL: ${TABLEAU_URL}
+      GROUPE: ${GROUPE}
+      COULEUR: ${COULEUR}
+      SERVICE: front
+      VERSION: ${TAG}
+      URL_INTERNE: http://front:3000
+      API_URL: http://api:3000
+      ANNEXE_URL: http://annexe:3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/sante"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+
+  api:
+    image: ${REGISTRY}/${GROUPE}-api:${TAG}
+    restart: unless-stopped
+    environment:
+      TABLEAU_URL: ${TABLEAU_URL}
+      GROUPE: ${GROUPE}
+      COULEUR: ${COULEUR}
+      SERVICE: api
+      VERSION: ${TAG}
+      URL_INTERNE: http://api:3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: quiz
+      PAVILLON_FICHIER: /data/pavillon.txt
+    volumes:
+      - pavillon:/data
+    depends_on:
+      - db
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/sante"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+
+  annexe:
+    image: ${REGISTRY}/${GROUPE}-annexe:${TAG}
+    restart: unless-stopped
+    environment:
+      TABLEAU_URL: ${TABLEAU_URL}
+      GROUPE: ${GROUPE}
+      COULEUR: ${COULEUR}
+      SERVICE: annexe
+      VERSION: ${TAG}
+      URL_INTERNE: http://annexe:3000
+      API_URL: http://api:3000
+    depends_on:
+      - api
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/sante"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: quiz
+    volumes:
+      - donnees:/var/lib/postgresql/data
+
+  prometheus:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    volumes:
+      - ./monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+      - ./monitoring/grafana-dashboard-provider.yml:/etc/grafana/provisioning/dashboards/provider.yml:ro
+      - ./monitoring/dashboard.json:/var/lib/grafana/dashboards/dashboard.json:ro
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  donnees:
+  pavillon:
