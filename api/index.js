@@ -47,7 +47,17 @@ async function initDB() {
         ('Quel est le format d''image Docker le plus leger ?', 'Alpine', ARRAY['Ubuntu','Debian','Alpine','CentOS'], false),
         ('Que verifie un healthcheck ?', 'La sante du service', ARRAY['Le CPU','La RAM','La sante du service','Le disque'], false),
         ('Quel outil collecte les metriques ?', 'Prometheus', ARRAY['Grafana','Prometheus','Nginx','Redis'], false),
-        ('Combien de replicas par defaut dans un Deployment K8s ?', '1', ARRAY['0','1','3','5'], false)
+        ('Combien de replicas par defaut dans un Deployment K8s ?', '1', ARRAY['0','1','3','5'], false),
+        ('Quelle commande liste les conteneurs actifs ?', 'docker ps', ARRAY['docker ls','docker ps','docker list','docker show'], false),
+        ('Quel fichier decrit une image Docker ?', 'Dockerfile', ARRAY['docker.yml','Dockerfile','image.conf','build.json'], false),
+        ('Quel objet Kubernetes expose une adresse stable ?', 'Service', ARRAY['Pod','Ingress','Service','ConfigMap'], false),
+        ('Que fait un Secret Kubernetes ?', 'Stocke des donnees sensibles', ARRAY['Cree un volume','Stocke des donnees sensibles','Lance un pod','Route le trafic'], false),
+        ('Quelle commande revient a la version precedente ?', 'kubectl rollout undo', ARRAY['kubectl delete','kubectl rollout undo','kubectl scale','kubectl restart'], false),
+        ('Quel composant route le trafic entrant HTTP dans K3s ?', 'Traefik', ARRAY['etcd','Traefik','kubelet','kube-proxy'], false),
+        ('Que signifie CI/CD ?', 'Integration et livraison continues', ARRAY['Code Interne','Integration et livraison continues','Conteneur Isole','Cluster Distribue'], false),
+        ('Quel statut de pod indique une image introuvable ?', 'ImagePullBackOff', ARRAY['Pending','Running','ImagePullBackOff','Completed'], false),
+        ('Quelle commande suit les logs d''un pod en direct ?', 'kubectl logs -f', ARRAY['kubectl logs -f','kubectl watch','kubectl tail','kubectl status'], false),
+        ('Quel format de fichier decrit un manifeste Kubernetes ?', 'YAML', ARRAY['JSON','XML','YAML','TOML'], false)
       `);
     }
   } finally {
@@ -229,6 +239,31 @@ app.post("/pavillon", (req, res) => {
   }
 });
 
+// --- Rotation automatique : sans elle, la meme question reste affichee toute
+// la demo. Passe a la suivante, et boucle sur la premiere apres la derniere.
+async function passerALaSuivante() {
+  const client = await pool.connect();
+  try {
+    const { rows: actives } = await client.query("SELECT id FROM questions WHERE active = true LIMIT 1");
+    if (actives.length === 0) return;
+    const idActuelle = actives[0].id;
+    await client.query("UPDATE questions SET active = false WHERE id = $1", [idActuelle]);
+    const { rows: suivante } = await client.query(
+      "SELECT id FROM questions WHERE id > $1 ORDER BY id LIMIT 1",
+      [idActuelle]
+    );
+    const cible = suivante.length > 0 ? suivante[0].id : (await client.query(
+      "SELECT id FROM questions ORDER BY id LIMIT 1"
+    )).rows[0]?.id;
+    if (cible) await client.query("UPDATE questions SET active = true WHERE id = $1", [cible]);
+  } catch (err) {
+    console.error("[api] rotation question :", err.message);
+  } finally {
+    client.release();
+  }
+}
+const ROTATION_MS = parseInt(process.env.ROTATION_QUESTION_MS || "15000", 10);
+
 // --- Metriques Prometheus ---
 metricsRoute(app);
 
@@ -239,6 +274,7 @@ initDB()
     app.listen(PORT, () => {
       console.log(`[api] Quiz API sur le port ${PORT}`);
       demarrerLePouls();
+      setInterval(passerALaSuivante, ROTATION_MS);
     });
   })
   .catch((err) => {
