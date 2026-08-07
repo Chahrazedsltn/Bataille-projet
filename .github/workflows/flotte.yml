@@ -43,8 +43,7 @@ jobs:
         with:
           context: .
           file: ${{ matrix.service }}/Dockerfile
-          # multi-arch : la machine cible (vm-prod) est arm64, les runners amd64
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           push: ${{ github.ref == 'refs/heads/main' }}
           tags: ${{ env.REGISTRY }}/${{ vars.GROUPE }}-${{ matrix.service }}:${{ github.sha }}
 
