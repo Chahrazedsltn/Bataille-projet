@@ -43,9 +43,11 @@ jobs:
         with:
           context: .
           file: ${{ matrix.service }}/Dockerfile
-          platforms: linux/amd64
+          platforms: linux/amd64,linux/arm64
           push: ${{ github.ref == 'refs/heads/main' }}
           tags: ${{ env.REGISTRY }}/${{ vars.GROUPE }}-${{ matrix.service }}:${{ github.sha }}
+          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ vars.GROUPE }}-${{ matrix.service }}:buildcache
+          cache-to: ${{ github.ref == 'refs/heads/main' && format('type=registry,ref={0}/{1}-{2}:buildcache,mode=max', env.REGISTRY, vars.GROUPE, matrix.service) || '' }}
 
   # Remplace la flotte entière sur la machine cible, d'un seul push, sans terminal.
   deploy:
